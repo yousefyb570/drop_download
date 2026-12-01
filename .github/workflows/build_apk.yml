@@ -24,7 +24,7 @@ jobs:
           ADS_GRADLE=$(find /home/runner/.pub-cache -path "*google_mobile_ads*/android/build.gradle" | head -n 1)
           if [ -n "$ADS_GRADLE" ]; then
             sed -i 's/compileSdkVersion 34/compileSdkVersion 36/g' "$ADS_GRADLE"
-            sed -i '/afterEvaluate {/,/}/d' "$ADS_GRADLE"
+            sed -i '55,$d' "$ADS_GRADLE"
           fi
           flutter build apk --release
       - uses: actions/upload-artifact@v4
