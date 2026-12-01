@@ -270,7 +270,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   RewardedAd? _rewardedVideoAd;
   bool _isVideoAdReady = false;
   DateTime? _lastAdShownTime;
-  final bool _useTestAdsForNow = true; // اجعلها false قبل الرفع على Google Play
+  final bool _useTestAdsForNow = true;
   final String _realVideoAdUnitId = 'ca-app-pub-4905632025712548/6971673732';
   final String _testVideoAdUnitId = 'ca-app-pub-3940256099942544/5224354917';
   String get _activeVideoAdUnitId => _useTestAdsForNow ? _testVideoAdUnitId : _realVideoAdUnitId;
@@ -278,11 +278,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   // === تخصيص المظهر والألوان (Dynamic Theme Accent) ===
   int _accentColorIndex = 0;
   final List<Color> _accentColors = [
-    const Color(0xFF00E5FF), // أزرق نيون
-    const Color(0xFF9D4EDD), // بنفسجي ملكي
-    const Color(0xFF00E676), // أخضر زمردي
-    const Color(0xFFFFB300), // ذهبي دافئ
-    const Color(0xFFFF1744), // أحمر قرمزي
+    const Color(0xFF00E5FF),
+    const Color(0xFF9D4EDD),
+    const Color(0xFF00E676),
+    const Color(0xFFFFB300),
+    const Color(0xFFFF1744),
   ];
   Color get _accentColor => _accentColors[_accentColorIndex % _accentColors.length];
 
@@ -292,7 +292,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   bool _groupBySeries = false;
   bool _compactView = false;
 
-  var _tabs = [BrowserTabModel(id: 'tab_1')];
+  final List<BrowserTabModel> _tabs = [BrowserTabModel(id: 'tab_1')];
   int _activeTabIndex = 0;
   bool _isDesktopMode = false;
   bool _forceWebDarkMode = false;
@@ -318,10 +318,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   final FocusNode _urlFocusNode = FocusNode();
 
   double webProgress = 0;
-  final bool _adBlockEnabled = true; // مفعل بشكل دائم لمنع الإعلانات أثناء التصفح تماماً
+  final bool _adBlockEnabled = true;
   bool _amoledDark = true;
-  bool _smartAutoRename = true;
-  bool _queueModeEnabled = true;
+  final bool _smartAutoRename = true;
+  final bool _queueModeEnabled = true;
   bool _wifiOnlyMode = false;
   bool _smartFolderRouting = false;
   bool _vibrateOnComplete = true;
@@ -336,14 +336,14 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   StreamSubscription? _connectivitySub;
   String _lastCheckedClipboard = '';
 
-  var detectedMediaList = <DetectedMedia>[];
-  var downloadsList = <DownloadTaskModel>[];
+  final List<DetectedMedia> detectedMediaList = [];
+  List<DownloadTaskModel> downloadsList = [];
   Timer? _domScannerTimer;
   Timer? _backgroundKeepAliveTimer;
 
   int _threadsCount = 8;
   String _customSavePath = '/storage/emulated/0/Download/DropDownload';
-  bool _clipboardMonitorEnabled = true;
+  final bool _clipboardMonitorEnabled = true;
 
   final String _mobileUserAgent =
       'Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36';
@@ -353,8 +353,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   String get _currentUserAgent => _isDesktopMode ? _desktopUserAgent : _mobileUserAgent;
   BrowserTabModel get _activeTab => _tabs[_activeTabIndex];
 
-  // قاعدة بيانات شاملة لحظر جميع شبكات الإعلانات والنوافذ المنبثقة أثناء التصفح
-  final _adDomains = [
+  final List<String> _adDomains = [
     'doubleclick.net',
     'googlesyndication.com',
     'googleadservices.com',
@@ -414,16 +413,13 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     return false;
   }
 
-  // محرك تنظيف الإعلانات الفوري داخل صفحات الويب (Zero-Ad MutationObserver) + صائد الوسائط
   final String _deepSnifferAndZeroAdScript = """
     (function() {
       if (window.__dropSnifferInjected) return;
       window.__dropSnifferInjected = true;
 
-      // 1. حظر النوافذ المنبثقة والتحويلات الإعلانية تماماً
       window.open = function() { return null; };
 
-      // 2. حذف كافة الإعلانات والبانرات والنوافذ المنبثقة فور ظهورها
       function purgeAllAds() {
         try {
           var selectors = [
@@ -451,7 +447,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       }
       setInterval(purgeAllAds, 1200);
 
-      // 3. صائد الفيديوهات والصوتيات والترجمات
       function notifyFlutter(url, tag, extra) {
         if (!url || typeof url !== 'string') return;
         try {
@@ -1959,7 +1954,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             title: Text('فحص بصمة الملف (Checksum)', style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.bold)),
             content: !snap.hasData
-                ? const SizedBox(height: 60, child: Center(child: CircularProgressIndicator(color: _accentColor)))
+                ? SizedBox(height: 60, child: Center(child: CircularProgressIndicator(color: _accentColor)))
                 : Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2029,7 +2024,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     );
   }
 
-  // استيراد قائمة روابط نصية دفعة واحدة (Batch URL Importer)
   void _showBatchUrlImportDialog() {
     TextEditingController urlsCtrl = TextEditingController();
     showDialog(
@@ -2075,7 +2069,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     );
   }
 
-  // إضافة موقع للمفضلة في الشاشة الرئيسية
   void _showAddBookmarkDialog() {
     TextEditingController titleCtrl = TextEditingController();
     TextEditingController urlCtrl = TextEditingController();
@@ -2954,7 +2947,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                       ),
                     ),
 
-                    // شريط البحث داخل الصفحة (Find in Page)
                     if (_showFindInPage)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -2994,7 +2986,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                         ),
                       ),
 
-                    // كبسولة التقدم المصغرة العائمة أثناء التصفح (Mini Floating Progress Pill)
                     if (activeDownload != null)
                       InkWell(
                         onTap: () => setState(() => _selectedIndex = 1),
@@ -3072,7 +3063,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                                     },
                                   );
                                 },
-                                // حظر أي نافذة منبثقة (Popup Window) يحاول الموقع فتحها
                                 onCreateWindow: (controller, createWindowAction) async {
                                   setState(() => _blockedAdsCount++);
                                   return false;
@@ -3614,7 +3604,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                     Text('إعدادات Drop Download Pro', style: GoogleFonts.cairo(fontSize: 20, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 16),
 
-                    // تخصيص المظهر والألوان
                     _settingsSectionTitle('المظهر والألوان (Dynamic Theme)'),
                     Container(
                       padding: const EdgeInsets.all(16),
@@ -3659,7 +3648,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                     ),
                     const SizedBox(height: 18),
 
-                    // تنظيم المجلدات وإجراءات ما بعد التحميل
                     _settingsSectionTitle('تنظيم الملفات وإجراءات ما بعد التحميل'),
                     Container(
                       decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(18)),
@@ -3697,7 +3685,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                     ),
                     const SizedBox(height: 18),
 
-                    // الجدولة وحماية الباقة
                     _settingsSectionTitle('الجدولة وحماية الباقة'),
                     Container(
                       decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(18)),
@@ -3750,7 +3737,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                     ),
                     const SizedBox(height: 18),
 
-                    // محرك التسريع
                     _settingsSectionTitle('محرك التسريع المتوازي'),
                     Container(
                       padding: const EdgeInsets.all(16),
@@ -3798,7 +3784,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                     ),
                     const SizedBox(height: 18),
 
-                    // النسخ الاحتياطي والكاش
                     _settingsSectionTitle('النسخ الاحتياطي والذاكرة'),
                     Container(
                       decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(18)),
