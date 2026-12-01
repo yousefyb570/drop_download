@@ -22,22 +22,14 @@ jobs:
 
           flutter pub get
 
-          # إصلاح proguard في جميع المكتبات
+          # 1. إصلاح proguard في جميع المكتبات
           find /home/runner/.pub-cache -name "build.gradle" -exec sed -i 's/proguard-android.txt/proguard-android-optimize.txt/g' {} +
 
-          # إصلاح google_mobile_ads بالبايثون بدقة
+          # 2. حذف السطر 58 وما بعده من ملف google_mobile_ads مباشرة
           ADS_GRADLE=$(find /home/runner/.pub-cache -path "*google_mobile_ads*/android/build.gradle" | head -n 1)
           if [ -n "$ADS_GRADLE" ]; then
-            python3 -c '
-          import sys
-          p = sys.argv[1]
-          txt = open(p).read()
-          idx = txt.find("configurations.all")
-          if idx != -1:
-              txt = txt[:idx]
-          txt = txt.replace("compileSdkVersion 34", "compileSdkVersion 36")
-          open(p, "w").write(txt)
-          ' "$ADS_GRADLE"
+            head -n 54 "$ADS_GRADLE" > "${ADS_GRADLE}.tmp" && mv "${ADS_GRADLE}.tmp" "$ADS_GRADLE"
+            sed -i 's/compileSdkVersion 34/compileSdkVersion 36/g' "$ADS_GRADLE"
           fi
 
           flutter build apk --release
