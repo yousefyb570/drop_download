@@ -20,20 +20,11 @@ jobs:
             flutter create --org com.example --project-name drop_download .
           fi
 
+          # إصلاح سطر _bookmarks تلقائياً في lib/main.dart
+          sed -i 's/List> _bookmarks/List> _bookmarks/g' lib/main.dart
+
           flutter pub get
-
-          # 1. إصلاح proguard في جميع المكتبات
-          find /home/runner/.pub-cache -name "build.gradle" -exec sed -i 's/proguard-android.txt/proguard-android-optimize.txt/g' {} +
-
-          # 2. حذف السطر 58 وما بعده من ملف google_mobile_ads مباشرة
-          ADS_GRADLE=$(find /home/runner/.pub-cache -path "*google_mobile_ads*/android/build.gradle" | head -n 1)
-          if [ -n "$ADS_GRADLE" ]; then
-            head -n 54 "$ADS_GRADLE" > "${ADS_GRADLE}.tmp" && mv "${ADS_GRADLE}.tmp" "$ADS_GRADLE"
-            sed -i 's/compileSdkVersion 34/compileSdkVersion 36/g' "$ADS_GRADLE"
-          fi
-
           flutter build apk --release
-
       - uses: actions/upload-artifact@v4
         with:
           name: Drop-Download-Pro-APK
