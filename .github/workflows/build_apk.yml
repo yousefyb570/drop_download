@@ -20,15 +20,12 @@ jobs:
             flutter create --org com.example --project-name drop_download .
           fi
 
-          # تثبيت إصدار Gradle و AGP المتوافق تماماً مع جميع مكتبات Flutter
-          sed -i 's/gradle-.*-all.zip/gradle-8.7-all.zip/g' android/gradle/wrapper/gradle-wrapper.properties
-          sed -i 's/com.android.application" version "[^"]*"/com.android.application" version "8.5.2"/g' android/settings.gradle*
-
           flutter pub get
 
-          # إصلاح ملفات المكتبات في الكاش بشكل مباشر
+          # إصلاح proguard في جميع المكتبات
           find /home/runner/.pub-cache -name "build.gradle" -exec sed -i 's/proguard-android.txt/proguard-android-optimize.txt/g' {} +
-          
+
+          # إصلاح google_mobile_ads بالبايثون بدقة
           ADS_GRADLE=$(find /home/runner/.pub-cache -path "*google_mobile_ads*/android/build.gradle" | head -n 1)
           if [ -n "$ADS_GRADLE" ]; then
             python3 -c '
