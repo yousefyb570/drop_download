@@ -20,10 +20,14 @@ jobs:
             flutter create --org com.example --project-name drop_download .
           fi
 
-          # إصلاح سطر _bookmarks تلقائياً في lib/main.dart
+          # 1. إصلاح سطر _bookmarks في كود التطبيق
           sed -i 's/List> _bookmarks/List> _bookmarks/g' lib/main.dart
 
+          # 2. تحميل المكتبات وإصلاح proguard في مكتبة المتصفح
           flutter pub get
+          find /home/runner/.pub-cache -name "build.gradle" -exec sed -i 's/proguard-android.txt/proguard-android-optimize.txt/g' {} +
+
+          # 3. بناء ملف الـ APK النهائي
           flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
