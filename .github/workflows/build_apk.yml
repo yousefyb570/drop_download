@@ -20,15 +20,11 @@ jobs:
             flutter create --org com.example --project-name drop_download .
           fi
           flutter pub get
-          PUB_CACHE_DIR="${PUB_CACHE:-$HOME/.pub-cache}"
-          ADS_GRADLE=$(find "$PUB_CACHE_DIR" -path "*google_mobile_ads*/android/build.gradle" | head -n 1)
+          find /home/runner/.pub-cache -name "build.gradle" -exec sed -i 's/proguard-android.txt/proguard-android-optimize.txt/g' {} +
+          ADS_GRADLE=$(find /home/runner/.pub-cache -path "*google_mobile_ads*/android/build.gradle" | head -n 1)
           if [ -n "$ADS_GRADLE" ]; then
             sed -i 's/compileSdkVersion 34/compileSdkVersion 36/g' "$ADS_GRADLE"
             sed -i '/afterEvaluate {/,/}/d' "$ADS_GRADLE"
-          fi
-          WEBVIEW_GRADLE=$(find "$PUB_CACHE_DIR" -path "*flutter_inappwebview_android*/android/build.gradle" | head -n 1)
-          if [ -n "$WEBVIEW_GRADLE" ]; then
-            sed -i 's/proguard-android.txt/proguard-android-optimize.txt/g' "$WEBVIEW_GRADLE"
           fi
           flutter build apk --release
       - uses: actions/upload-artifact@v4
