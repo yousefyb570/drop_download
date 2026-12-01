@@ -20,51 +20,6 @@ jobs:
             flutter create --org com.example --project-name drop_download .
           fi
           flutter pub get
-          find /home/runner/.pub-cache -name "build.gradle" -exec sed -i 's/proguard-android.txt/proguard-android-optimize.txt/g' {} +
-          ADS_GRADLE=$(find /home/runner/.pub-cache -path "*google_mobile_ads*/android/build.gradle" | head -n 1)
-          if [ -n "$ADS_GRADLE" ]; then
-            cat << 'EOF' > "$ADS_GRADLE"
-          group 'io.flutter.plugins.googlemobileads'
-          version '1.0-SNAPSHOT'
-
-          buildscript {
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-              dependencies {
-                  classpath 'com.android.tools.build:gradle:8.1.0'
-              }
-          }
-
-          rootProject.allprojects {
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-
-          apply plugin: 'com.android.library'
-
-          android {
-              namespace 'io.flutter.plugins.googlemobileads'
-              compileSdkVersion 36
-
-              defaultConfig {
-                  minSdkVersion 21
-                  testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-              }
-
-              lintOptions {
-                  disable 'InvalidPackage'
-              }
-          }
-
-          dependencies {
-              implementation 'com.google.android.gms:play-services-ads:23.3.0'
-          }
-          EOF
-          fi
           flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
