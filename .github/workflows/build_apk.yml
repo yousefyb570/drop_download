@@ -19,8 +19,32 @@ jobs:
           if [ ! -f "android/gradlew" ]; then
             flutter create --org com.example --project-name drop_download .
           fi
+
+          # تثبيت إصدار Gradle و AGP المتوافق تماماً مع جميع مكتبات Flutter
+          sed -i 's/gradle-.*-all.zip/gradle-8.7-all.zip/g' android/gradle/wrapper/gradle-wrapper.properties
+          sed -i 's/com.android.application" version "[^"]*"/com.android.application" version "8.5.2"/g' android/settings.gradle*
+
           flutter pub get
+
+          # إصلاح ملفات المكتبات في الكاش بشكل مباشر
+          find /home/runner/.pub-cache -name "build.gradle" -exec sed -i 's/proguard-android.txt/proguard-android-optimize.txt/g' {} +
+          
+          ADS_GRADLE=$(find /home/runner/.pub-cache -path "*google_mobile_ads*/android/build.gradle" | head -n 1)
+          if [ -n "$ADS_GRADLE" ]; then
+            python3 -c '
+          import sys
+          p = sys.argv[1]
+          txt = open(p).read()
+          idx = txt.find("configurations.all")
+          if idx != -1:
+              txt = txt[:idx]
+          txt = txt.replace("compileSdkVersion 34", "compileSdkVersion 36")
+          open(p, "w").write(txt)
+          ' "$ADS_GRADLE"
+          fi
+
           flutter build apk --release
+
       - uses: actions/upload-artifact@v4
         with:
           name: Drop-Download-Pro-APK
