@@ -299,7 +299,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   bool _blockImagesMode = false;
   bool _showFindInPage = false;
 
-  List> _bookmarks = [
+  List<Map<String, String>> _bookmarks = [
     {'title': 'Google', 'url': 'https://www.google.com'},
     {'title': 'Archive', 'url': 'https://archive.org'},
     {'title': '1Fichier', 'url': 'https://1fichier.com'},
