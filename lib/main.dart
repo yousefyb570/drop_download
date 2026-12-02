@@ -299,7 +299,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   bool _blockImagesMode = false;
   bool _showFindInPage = false;
 
-  List<Map<String, String>> _bookmarks = [
+  List> _bookmarks = [
     {'title': 'Google', 'url': 'https://www.google.com'},
     {'title': 'Archive', 'url': 'https://archive.org'},
     {'title': '1Fichier', 'url': 'https://1fichier.com'},
@@ -329,6 +329,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   int _speedLimitKBps = 0;
 
   int _blockedAdsCount = 0;
+  DateTime _lastPopupNotice = DateTime.fromMillisecondsSinceEpoch(0);
   int _totalDownloadedMonthBytes = 0;
   TimeOfDay? _scheduledStartTime;
   TimeOfDay? _scheduledStopTime;
@@ -403,6 +404,27 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     'inmobi.com',
     'vungle.com',
     'unityads.unity3d.com',
+    'adcash.com',
+    'bidvertiser.com',
+    'infolinks.com',
+    'yllix.com',
+    'trafficjunky.net',
+    'a-ads.com',
+    'ad-maven.com',
+    'admaven.com',
+    'adskeeper.com',
+    'adspyglass.com',
+    'clickadilla.com',
+    'evadav.com',
+    'zeropark.com',
+    'exosrv.com',
+    'exdynsrv.com',
+    'magsrv.com',
+    'highperformanceformat.com',
+    'effectivegatecpm.com',
+    'profitablecpmrate.com',
+    'highcpmrevenuegate.com',
+    'cpmrevenuegate.com',
   ];
 
   bool _isAdUrl(String url) {
@@ -413,12 +435,94 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     return false;
   }
 
+  // هل الرابطان لنفس الموقع (نفس اسم المضيف بعد حذف www)؟
+  bool _isSameHost(String a, String b) {
+    try {
+      String ha = Uri.parse(a).host.toLowerCase();
+      String hb = Uri.parse(b).host.toLowerCase();
+      if (ha.startsWith('www.')) ha = ha.substring(4);
+      if (hb.startsWith('www.')) hb = hb.substring(4);
+      return ha.isNotEmpty && ha == hb;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // إشعار قصير عند منع رابط يفتح موقعاً آخر، مع زر لفتحه يدوياً إذا كان رابطاً شرعياً
+  void _notifyPopupBlocked(InAppWebViewController controller, String url) {
+    if (!mounted) return;
+    final DateTime now = DateTime.now();
+    if (now.difference(_lastPopupNotice).inSeconds < 4) return;
+    _lastPopupNotice = now;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('تم منع نافذة منبثقة', style: GoogleFonts.cairo()),
+        duration: const Duration(seconds: 4),
+        action: SnackBarAction(
+          label: 'فتح',
+          onPressed: () {
+            controller.loadUrl(urlRequest: URLRequest(url: WebUri(url)));
+          },
+        ),
+      ),
+    );
+  }
+
   final String _deepSnifferAndZeroAdScript = """
     (function() {
       if (window.__dropSnifferInjected) return;
       window.__dropSnifferInjected = true;
 
-      window.open = function() { return null; };
+      var __fakeWin = {
+        closed: false, focus: function() {}, blur: function() {}, close: function() {},
+        postMessage: function() {},
+        location: { href: '', assign: function() {}, replace: function() {} },
+        document: { write: function() {}, writeln: function() {}, open: function() {}, close: function() {} }
+      };
+      var __blockedOpen = function() { return __fakeWin; };
+      try {
+        Object.defineProperty(window, 'open', { value: __blockedOpen, writable: false, configurable: false });
+      } catch (e) { try { window.open = __blockedOpen; } catch (e2) {} }
+
+      try {
+        var __origAnchorClick = HTMLAnchorElement.prototype.click;
+        HTMLAnchorElement.prototype.click = function() {
+          try {
+            var t = (this.target || '').toLowerCase();
+            var h = this.href || '';
+            if (!this.isConnected && t === '_blank' && h.indexOf('http') === 0 && this.hostname !== window.location.hostname) {
+              return;
+            }
+          } catch (e) {}
+          return __origAnchorClick.apply(this, arguments);
+        };
+      } catch (e) {}
+
+      function removeClickOverlays() {
+        try {
+          if (window !== window.top || !document.body) return;
+          var vw = window.innerWidth, vh = window.innerHeight;
+          var kids = document.body.children;
+          for (var i = kids.length - 1; i >= 0; i--) {
+            var el = kids[i];
+            if (!el || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
+            var cs = window.getComputedStyle(el);
+            if (cs.position !== 'fixed' && cs.position !== 'absolute') continue;
+            var z = parseInt(cs.zIndex, 10) || 0;
+            if (z < 100) continue;
+            var r = el.getBoundingClientRect();
+            if (r.width < vw * 0.85 || r.height < vh * 0.85) continue;
+            var bg = cs.backgroundColor || '';
+            var transparent = (bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)' || parseFloat(cs.opacity) < 0.05);
+            var noText = ((el.innerText || '').trim().length === 0);
+            var interactive = el.querySelector('video, canvas, input, textarea, select, form, button, svg');
+            if (transparent && noText && !interactive) {
+              el.remove();
+            }
+          }
+        } catch (e) {}
+      }
+      setInterval(removeClickOverlays, 800);
 
       function purgeAllAds() {
         try {
@@ -3043,7 +3147,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                                   blockNetworkImage: _blockImagesMode,
                                   allowsInlineMediaPlayback: true,
                                   thirdPartyCookiesEnabled: !tab.isIncognito,
-                                  supportMultipleWindows: false,
+                                  supportMultipleWindows: true,
                                   javaScriptCanOpenWindowsAutomatically: false,
                                   mixedContentMode: MixedContentMode.MIXED_CONTENT_ALWAYS_ALLOW,
                                 ),
@@ -3064,7 +3168,19 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                                   );
                                 },
                                 onCreateWindow: (controller, createWindowAction) async {
-                                  setState(() => _blockedAdsCount++);
+                                  // نمنع أي نافذة جديدة. رابط من نفس الموقع يُفتح في نفس التبويب،
+                                  // وأي موقع آخر يُمنع مع زر "فتح" يدوي، والإعلانات تُمنع بصمت
+                                  final String? newUrl = createWindowAction.request.url?.toString();
+                                  if (newUrl != null && newUrl.startsWith('http') && !_isAdUrl(newUrl)) {
+                                    if (_isSameHost(newUrl, tab.url)) {
+                                      controller.loadUrl(urlRequest: URLRequest(url: WebUri(newUrl)));
+                                    } else {
+                                      setState(() => _blockedAdsCount++);
+                                      _notifyPopupBlocked(controller, newUrl);
+                                    }
+                                  } else {
+                                    setState(() => _blockedAdsCount++);
+                                  }
                                   return false;
                                 },
                                 shouldOverrideUrlLoading: (controller, navigationAction) async {
